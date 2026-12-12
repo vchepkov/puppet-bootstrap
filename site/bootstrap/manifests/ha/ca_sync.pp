@@ -19,7 +19,7 @@ class bootstrap::ha::ca_sync {
         recurse   => true,
         owner     => 'puppet',
         group     => 'puppet',
-        mode      => 'u=rwX,g=rX,o=',
+        mode      => '0640', # directories get x where r is set
         backup    => false,
         show_diff => false,
         require   => Class['puppet::server::install'],

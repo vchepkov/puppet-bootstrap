@@ -1,0 +1,7 @@
+<%- | Array[String] $admins, String $suffix | -%>
+# Managed by Puppet
+case "$USER" in
+<% $admins.each |$user| { -%>
+  <%= $user %>) export MCOLLECTIVE_CERTNAME=<%= $user %><%= $suffix %>.mcollective ;;
+<% } -%>
+esac

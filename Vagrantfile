@@ -48,7 +48,7 @@ Vagrant.configure(2) do |config|
   # Primary
   config.vm.define "primary", primary: true do |primary|
     primary.vm.hostname = "primary.localdomain"
-    primary.vm.network "private_network", ip: "192.168.56.20", virtualbox__hostonlyadapter: "puppet"
+    primary.vm.network "private_network", ip: "192.168.56.20"
     primary.vm.network "forwarded_port", guest: 80,   host: 8000
 
     primary.vm.provider "virtualbox" do |vb|
@@ -81,7 +81,7 @@ Vagrant.configure(2) do |config|
   # Replica; requires the primary to be up
   config.vm.define "replica", autostart: false do |replica|
     replica.vm.hostname = "replica.localdomain"
-    replica.vm.network "private_network", ip: "192.168.56.21", virtualbox__hostonlyadapter: "puppet"
+    replica.vm.network "private_network", ip: "192.168.56.21"
     replica.vm.network "forwarded_port", guest: 80, host: 8001
 
     replica.vm.provider "virtualbox" do |vb|

@@ -25,7 +25,7 @@ mcollective_choria::config:
 
 mcollective::site_policies:
   - action: "allow"
-    callers: "choria=vagrant.mcollective"
+    callers: "choria=vagrant.mcollective choria=vagrant.replica.mcollective"
     actions: "*"
     facts: "*"
     classes: "*"

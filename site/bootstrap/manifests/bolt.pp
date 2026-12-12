@@ -10,17 +10,22 @@ class bootstrap::bolt (
     name   => $package,
   }
 
-  $inventory = {
-    'config'  => {
-      'transport' => 'choria',
-      # shell pushes task files from the controller; bolt_tasks needs them deployed on the server
-      'choria'    => { 'puppet-environment' => $environment, 'task-agent' => 'shell', 'command-timeout' => 1800 },
-    },
-    'targets' => [{ '_plugin' => 'puppetdb', 'query' => 'nodes[certname] {}' }],
-  }
-
   $bootstrap::mco::admins.each | $user | {
     $home = "/home/${user}"
+
+    $inventory = {
+      'config'  => {
+        'transport' => 'choria',
+        'choria'    => {
+          'puppet-environment'   => $environment,
+          # shell pushes task files from the controller; bolt_tasks needs them deployed on the server
+          'task-agent'           => 'shell',
+          'command-timeout'      => 1800,
+          'mcollective-certname' => "${user}${bootstrap::mco::suffix}.mcollective",
+        },
+      },
+      'targets' => [{ '_plugin' => 'puppetdb', 'query' => 'nodes[certname] {}' }],
+    }
 
     # bolt_tasks agents download task files from the server, so read the same modules
     $project = {
