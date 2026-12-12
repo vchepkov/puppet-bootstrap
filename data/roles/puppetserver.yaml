@@ -15,6 +15,7 @@ bootstrap::maintenance::user: puppet
 
 # Workaround for theforeman/puppet module insisting setting environment
 bootstrap::server::environment: "%{server_facts.environment}"
+bootstrap::bolt::environment: "%{server_facts.environment}"
 
 # setup vagrant user as an administrator
 bootstrap::mco::admins:
