@@ -17,7 +17,7 @@ class bootstrap::ha::postgresql (
         type        => 'host',
         database    => 'replication',
         user        => $user,
-        address     => "${bootstrap::ha::replica_ip}/32",
+        address     => $bootstrap::ha::replica, # needs matching reverse DNS
         auth_method => 'scram-sha-256',
       }
 

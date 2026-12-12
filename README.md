@@ -16,12 +16,12 @@ High availability
   - recovery, as vagrant on the server named in each step:
       1. replica: bolt plan run bootstrap::promote_replica
       2. replica: bolt plan run bootstrap::add_replica primary=replica.localdomain
-           replica=primary.localdomain replica_ip=192.168.56.20
+           replica=primary.localdomain
          host: vagrant destroy -f primary; HA_JOIN=replica.localdomain vagrant up primary
       HA is back, with roles swapped; to restore the names:
       3. host: vagrant destroy -f replica
          primary: bolt plan run bootstrap::promote_replica replica=primary.localdomain
            primary=replica.localdomain
       4. primary: bolt plan run bootstrap::add_replica primary=primary.localdomain
-           replica=replica.localdomain replica_ip=192.168.56.21
+           replica=replica.localdomain
          host: vagrant up replica

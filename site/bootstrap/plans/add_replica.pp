@@ -2,12 +2,10 @@
 #
 # @param primary current primary certname
 # @param replica replica certname
-# @param replica_ip replica address
 # @param postgres_version PostgreSQL major version
 plan bootstrap::add_replica (
   Stdlib::Fqdn $primary,
   Stdlib::Fqdn $replica,
-  Stdlib::IP::Address::V4::Nosubnet $replica_ip,
   String $postgres_version = '17',
 ) {
   if $primary == $replica {
@@ -34,7 +32,7 @@ plan bootstrap::add_replica (
   $clean = '/opt/puppetlabs/bin/puppetserver ca clean --certname'
   run_command("cd ${ca}/signed && for c in ${replica}.pem *.${short}.mcollective.pem; do [ -f \"\$c\" ] && ${clean} \"\${c%.pem}\"; done; true", $target)
 
-  run_plan('bootstrap::set_topology', target => $target, primary => $primary, replica => $replica, replica_ip => $replica_ip)
+  run_plan('bootstrap::set_topology', target => $target, primary => $primary, replica => $replica)
   run_plan('bootstrap::run_agent', target => $target)
 
   out::message("${primary} ready; provision ${replica} against it (HA_JOIN=${primary} for vagrant)")
