@@ -11,6 +11,7 @@ choria::server_config:
 mcollective::facts_refresh_type: systemd
 mcollective::plugin_classes:
   - mcollective_agent_bolt_tasks
+  - mcollective_agent_file_transfer
   - mcollective_agent_shell
 
 mcollective_choria::config:

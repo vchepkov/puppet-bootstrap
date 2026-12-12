@@ -28,7 +28,7 @@ plan bootstrap::promote_replica (
   }
 
   # Read by the replica's ENC; makes every catalog it compiles use the promoted topology.
-  run_command("printf 'defaults:\\n  parameters:\\n    ha_promoted: true\\n' > /etc/puppetlabs/enc/local.d/ha_promoted.yaml", $target)
+  write_file("defaults:\n  parameters:\n    ha_promoted: true\n", '/etc/puppetlabs/enc/local.d/ha_promoted.yaml', $target)
 
   run_command("/opt/puppetlabs/bin/puppet config set server_list ${replica} --section main", $target)
   # Exit code 2 means changes were applied.
