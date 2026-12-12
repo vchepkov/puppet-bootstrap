@@ -63,6 +63,12 @@ bootstrap::ha::topology:
   replica: replica.localdomain
 bootstrap::ha::replication_password: 'replicator'
 
+# A peer lost without a TCP reset leaves a stale connection; the local broker clusters with it anyway.
+choria::server_config:
+  plugin.choria.middleware_hosts: "%{trusted.certname}:4222"
+mcollective_choria::config:
+  middleware_hosts: "%{trusted.certname}:4222"
+
 choria::broker::cluster_peer_port: 5222
 choria::broker::network_peers:
   - nats://primary.localdomain:5222
