@@ -15,5 +15,6 @@ hierarchy:
   - name: "Nodes data"
     paths:
       - "nodes/%{trusted.certname}.yaml"
+      - "roles/%{server_role}.yaml"
       - "%{facts.networking.domain}.yaml"
       - "common.yaml"

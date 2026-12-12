@@ -36,27 +36,28 @@ Vagrant.configure(2) do |config|
       systemctl stop firewalld
       dnf -y install https://yum.voxpupuli.org/openvox8-release-el-9.noarch.rpm
       dnf -y install openvox-agent
+      dnf -y install git-core glibc-langpack-en
   SHELL
 
   config.vm.provision :hosts do |h|
     h.add_localhost_hostnames = false
-    h.add_host '192.168.56.20', ['puppet.localdomain', 'puppet']
-    h.add_host '192.168.56.21', ['node.localdomain', 'node']
+    h.add_host '192.168.56.20', ['primary.localdomain', 'primary']
+    h.add_host '192.168.56.21', ['replica.localdomain', 'replica']
   end
 
-  # Puppet
-  config.vm.define "puppet", primary: true do |puppet|
-    puppet.vm.hostname = "puppet.localdomain"
-    puppet.vm.network "private_network", ip: "192.168.56.20", virtualbox__hostonlyadapter: "puppet"
-    puppet.vm.network "forwarded_port", guest: 80,   host: 8000
+  # Primary
+  config.vm.define "primary", primary: true do |primary|
+    primary.vm.hostname = "primary.localdomain"
+    primary.vm.network "private_network", ip: "192.168.56.20", virtualbox__hostonlyadapter: "puppet"
+    primary.vm.network "forwarded_port", guest: 80,   host: 8000
 
-    puppet.vm.provider "virtualbox" do |vb|
-      vb.name   = "puppet"
+    primary.vm.provider "virtualbox" do |vb|
+      vb.name   = "primary"
       vb.memory = "4096"
       vb.cpus   = "2"
     end
 
-    puppet.vm.provision "shell", run: "once", env: {"PUPPET_ENV" => vagrant_branch}, inline: <<-SHELL
+    primary.vm.provision "shell", run: "once", env: {"PUPPET_ENV" => vagrant_branch}, inline: <<-SHELL
       rm -rf /tmp/modules
 
       /opt/puppetlabs/bin/puppet module install \
@@ -71,29 +72,32 @@ Vagrant.configure(2) do |config|
       --environment production --modulepath=/tmp/modules \
       -e "file_line { 'mco': path=>'/root/.bashrc', line=>'alias mco=\\'sudo -u vagrant USER=vagrant /opt/puppetlabs/puppet/bin/mco\\''}"
 
-      dnf -y install git-core
-      # required by PuppetDB module 8.1.0
-      dnf install -y glibc-langpack-en
-
       /vagrant/bin/bootstrap.sh
 
       /opt/puppetlabs/bin/puppet resource service puppet ensure=running enable=true
     SHELL
   end
 
-  # Node
-  config.vm.define "node", autostart: false do |node|
-    node.vm.hostname = "node.localdomain"
-    node.vm.network "private_network", ip: "192.168.56.21", virtualbox__hostonlyadapter: "puppet"
+  # Replica; requires the primary to be up
+  config.vm.define "replica", autostart: false do |replica|
+    replica.vm.hostname = "replica.localdomain"
+    replica.vm.network "private_network", ip: "192.168.56.21", virtualbox__hostonlyadapter: "puppet"
+    replica.vm.network "forwarded_port", guest: 80, host: 8001
 
-    node.vm.provider "virtualbox" do |vb|
-      vb.name   = "node"
-      vb.memory = "1024"
+    replica.vm.provider "virtualbox" do |vb|
+      vb.name   = "replica"
+      vb.memory = "4096"
+      vb.cpus   = "2"
     end
 
-    node.vm.provision "shell", run: "once", inline: <<-SHELL
-      /opt/puppetlabs/bin/puppet config set server puppet.localdomain --section main
+    replica.vm.provision "shell", run: "once", inline: <<-SHELL
+      /opt/puppetlabs/bin/puppet config set server primary.localdomain --section main
       /opt/puppetlabs/bin/puppet config set environment #{vagrant_branch} --section agent
+      for i in 1 2 3; do
+        /opt/puppetlabs/bin/puppet agent -t --waitforcert 30
+        rc=$?
+        [ $rc -eq 0 ] && break
+      done
       /opt/puppetlabs/bin/puppet resource service puppet ensure=running enable=true
     SHELL
   end

@@ -6,4 +6,4 @@ puppet_environment=${PUPPET_ENV:-production}
 
 /opt/puppetlabs/bin/puppet apply \
 --environment $puppet_environment \
--e "class { 'bootstrap::server': environment => $puppet_environment }"
+-e "\$server_role = 'puppetserver' class { 'bootstrap::server': environment => $puppet_environment }"

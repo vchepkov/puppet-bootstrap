@@ -4,6 +4,8 @@ lookup_options:
     merge: unique
   bootstrap::mco::admins:
     merge: unique
+  bootstrap::ha::replication_password:
+    convert_to: Sensitive
 
 bootstrap::maintenance::clean_dir:
   - "%{facts.puppet_vardir}/clientbucket"

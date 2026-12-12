@@ -1,0 +1,19 @@
+<%-
+  auth    = scope.call_function('template', ['puppet/server/puppetserver/conf.d/auth.conf.erb'])
+  marker  = "    rules: [\n"
+  replica = scope['bootstrap::ha::replica']
+  raise Puppet::Error, 'auth.conf rules marker not found' unless auth.include?(marker)
+  rule = replica ? <<-RULE : ''
+        {
+            match-request: {
+                path: "^/puppet/v3/file_(content|metadata)s?/ha_sync/"
+                type: regex
+                method: [get, post]
+            }
+            allow: ["#{replica}"]
+            sort-order: 400
+            name: "bootstrap ha sync"
+        },
+  RULE
+-%>
+<%= auth.sub(marker) { marker + rule } -%>

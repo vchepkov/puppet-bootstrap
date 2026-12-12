@@ -1,0 +1,18 @@
+<%- | Stdlib::Absolutepath $dir | -%>
+#!/opt/puppetlabs/puppet/bin/ruby
+# frozen_string_literal: true
+
+# Managed by Puppet. Prints classes/parameters for the certname in ARGV[0].
+require 'yaml'
+
+def deep_merge(a, b)
+  a.merge(b) { |_, x, y| x.is_a?(Hash) && y.is_a?(Hash) ? deep_merge(x, y) : y }
+end
+
+files = ['<%= $dir %>/nodes.yaml'] + Dir.glob('<%= $dir %>/local.d/*.yaml').sort
+data = files.select { |f| File.exist?(f) }.reduce({}) do |acc, f|
+  deep_merge(acc, YAML.safe_load(File.read(f)) || {})
+end
+
+node = deep_merge(data.fetch('defaults', {}), data.fetch('nodes', {}).fetch(ARGV.fetch(0), {}))
+puts YAML.dump(node)

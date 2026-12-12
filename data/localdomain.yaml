@@ -6,7 +6,7 @@ classes:
 choria::broker::federation_cluster: 'production'
 choria::server_config:
   plugin.choria.use_srv: false
-  plugin.choria.middleware_hosts: "puppet.localdomain:4222"
+  plugin.choria.middleware_hosts: "primary.localdomain:4222,replica.localdomain:4222"
 
 mcollective::facts_refresh_type: systemd
 mcollective::plugin_classes:
@@ -15,13 +15,13 @@ mcollective::plugin_classes:
 
 mcollective_choria::config:
   use_srv: false
-  puppetserver_host: "puppet.localdomain"
+  puppetserver_host: "primary.localdomain"
   puppetserver_port: 8140
-  puppetca_host: "puppet.localdomain"
+  puppetca_host: "primary.localdomain"
   puppetca_port: 8140
-  puppetdb_host: "puppet.localdomain"
+  puppetdb_host: "primary.localdomain"
   puppetdb_port: 8081
-  middleware_hosts: "puppet.localdomain:4222"
+  middleware_hosts: "primary.localdomain:4222,replica.localdomain:4222"
 
 mcollective::site_policies:
   - action: "allow"

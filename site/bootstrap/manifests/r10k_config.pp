@@ -21,6 +21,14 @@ class bootstrap::r10k_config (
     cachedir => "${facts['puppet_vardir']}/r10k",
   }
 
+  exec { 'r10k initial deploy':
+    command => '/opt/puppetlabs/puppet/bin/r10k deploy environment -m -v error',
+    creates => "${settings::environmentpath}/production/Puppetfile",
+    timeout => 1800,
+    require => [Class['r10k'], Package['git-core']],
+    before  => Class['puppet::server::service'],
+  }
+
   $ensure = $enable_deploy ? {
     true  => 'present',
     false => 'absent',

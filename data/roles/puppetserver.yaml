@@ -35,7 +35,6 @@ puppet::server_common_modules_path:
   - /etc/puppetlabs/code/modules
 puppet::server_compile_mode: jit
 puppet::server_environment_class_cache_enabled: true
-puppet::server_external_nodes: ''
 puppet::server_jvm_min_heap_size: '512m'
 puppet::server_jvm_max_heap_size: '512m'
 puppet::server_max_requests_per_instance: 100000
@@ -55,3 +54,15 @@ openvoxdb::cipher_suites: 'TLS_AES_256_GCM_SHA384,TLS_AES_128_GCM_SHA256'
 openvoxdb::node_ttl: '0d'
 openvoxdb::node_purge_ttl: '1d'
 openvoxdb::ssl_protocols: 'TLSv1.3'
+
+bootstrap::ha::primary: primary.localdomain
+bootstrap::ha::replica: replica.localdomain
+bootstrap::ha::replica_ip: 192.168.56.21
+bootstrap::ha::replication_password: 'replicator'
+
+choria::broker::cluster_peer_port: 5222
+choria::broker::network_peers:
+  - nats://primary.localdomain:5222
+  - nats://replica.localdomain:5222
+
+puppet::server_puppetserver_auth_template: 'bootstrap/auth.conf.erb'

@@ -14,7 +14,7 @@ class bootstrap::bolt (
     'config'  => {
       'transport' => 'choria',
       # shell pushes task files from the controller; bolt_tasks needs them deployed on the server
-      'choria'    => { 'puppet-environment' => $environment, 'task-agent' => 'shell' },
+      'choria'    => { 'puppet-environment' => $environment, 'task-agent' => 'shell', 'command-timeout' => 1800 },
     },
     'targets' => [{ '_plugin' => 'puppetdb', 'query' => 'nodes[certname] {}' }],
   }
