@@ -3,6 +3,9 @@ classes:
   - mcollective
   - yum
 
+# Older releases call 'puppet apply --configprint', which OpenVox 9 removed.
+choria::version: '0.30.4'
+
 choria::broker::federation_cluster: 'production'
 choria::server_config:
   plugin.choria.use_srv: false
@@ -23,6 +26,9 @@ mcollective_choria::config:
   puppetdb_host: "primary.localdomain"
   puppetdb_port: 8081
   middleware_hosts: "primary.localdomain:4222,replica.localdomain:4222"
+# 2.27.0 modifies the frozen SSLContext::DEFAULT_PARAMS under Ruby 4.0.
+mcollective_choria::gem_dependencies:
+  "choria-mcorpc-support": "2.28.0"
 
 mcollective::site_policies:
   - action: "allow"
