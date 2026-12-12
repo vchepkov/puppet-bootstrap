@@ -13,6 +13,7 @@ High availability
     the layout (ha_topology) persists in nodes.yaml, plans override it in local.d/topology.yaml
   - the replica's CA copy lags up to one agent run; certs signed since then are missing
   - a failed primary is never repaired, only destroyed and rebuilt
+  - add_replica waits until the new replica is in sync (bootstrap::ha_synced)
   - recovery, as vagrant on the server named in each step:
       1. replica: bolt plan run bootstrap::promote_replica
       2. replica: bolt plan run bootstrap::add_replica primary=replica.localdomain
