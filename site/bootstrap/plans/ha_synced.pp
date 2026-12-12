@@ -1,39 +1,52 @@
 # Check that the replica streams from the primary and mirrors its CA and code
 #
-# @param primary primary certname
-# @param replica replica certname
+# @param primary primary certname; defaults to the ENC of the server running the plan
+# @param replica replica certname; same default
 # @param postgres_version PostgreSQL major version
 # @param max_lag_bytes replication lag still counted as in sync
+# @param timeout seconds to keep polling until in sync; 0 checks once
 # @return names of the failing checks; empty when in sync
 plan bootstrap::ha_synced (
-  Stdlib::Fqdn $primary,
-  Stdlib::Fqdn $replica,
-  String $postgres_version = '17',
-  Integer[0] $max_lag_bytes = 16777216,
+  Optional[Stdlib::Fqdn] $primary = undef,
+  Optional[Stdlib::Fqdn] $replica = undef,
+  String $postgres_version        = '17',
+  Integer[0] $max_lag_bytes       = 16777216,
+  Integer[0] $timeout             = 0,
 ) {
-  $p = get_target($primary)
-  $r = get_target($replica)
-
-  $lag  = "pg_wal_lsn_diff(pg_current_wal_lsn(), replay_lsn) <= ${max_lag_bytes}"
-  $sql  = "SELECT count(*) FROM pg_stat_replication WHERE state = 'streaming' AND ${lag}"
-  $psql = "runuser -u postgres -- /usr/pgsql-${postgres_version}/bin/psql -tAc"
-  $pg   = run_command("${psql} \"${sql}\"", $p, '_catch_errors' => true).first
-
-  # CA files plus the code version and failures of the last agent run.
-  $ca      = '/etc/puppetlabs/puppetserver/ca'
-  $summary = '/opt/puppetlabs/puppet/public/last_run_summary.yaml'
-  $ruby    = "s = YAML.load_file('${summary}'); puts s.dig('version', 'config'), s.dig('resources', 'failed')"
-  $state   = "cd ${ca} && sha256sum serial inventory.txt ca_crl.pem && /opt/puppetlabs/puppet/bin/ruby -ryaml -e \"${ruby}\""
-  $res     = run_command($state, [$p, $r], '_catch_errors' => true)
-
-  $failed = {
-    'replication streaming' => !($pg.ok and $pg['stdout'].strip == '1'),
-    'replica reachable'     => !$res.ok,
-    'CA and code mirrored'  => !$res.ok or $res.find($primary)['stdout'] != $res.find($replica)['stdout'],
-  }.filter |$k, $v| { $v }.keys
-
-  unless $failed.empty {
-    out::message("${replica} not in sync: ${failed.join(', ')}")
+  $layout = ($primary and $replica) ? { true => {}, default => run_plan('bootstrap::topology') }
+  $pri    = pick($primary, $layout['primary'])
+  $rep    = $replica ? { undef => $layout['replica'], default => $replica }
+  if $rep =~ Undef {
+    fail_plan("${pri} has no replica")
   }
-  return $failed
+  $args = {
+    'primary'          => $pri,
+    'replica'          => $rep,
+    'postgres_version' => $postgres_version,
+    'max_lag_bytes'    => $max_lag_bytes,
+  }
+  if $timeout == 0 {
+    $failed = run_plan('bootstrap::ha_check', $args)
+    unless $failed.empty {
+      out::message("${rep} not in sync: ${failed.join(', ')}")
+    }
+    return $failed
+  }
+
+  $interval = 30
+  $synced = ctrl::do_until('limit' => $timeout / $interval + 1, 'interval' => $interval) || {
+    $f = run_plan('bootstrap::ha_check', $args)
+    unless $f.empty {
+      out::message("${rep} not in sync: ${f.join(', ')}")
+    }
+    # The replica mirrors the CA on its agent runs; one is needed after its own admin certs get signed.
+    if $f == ['CA and code mirrored'] {
+      run_plan('bootstrap::run_agent', target => get_target($rep), '_catch_errors' => true)
+    }
+    $f.empty
+  }
+  unless $synced {
+    fail_plan("${rep} did not sync within ${timeout}s")
+  }
+  return []
 }

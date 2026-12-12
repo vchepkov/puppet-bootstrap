@@ -1,14 +1,12 @@
-# Prepare the primary for a new (rebuilt) replica, which then joins on provisioning
+# Prepare the primary for a new (rebuilt) replica
 #
-# @param primary current primary certname
+# @param primary primary certname
 # @param replica replica certname
 # @param postgres_version PostgreSQL major version
-# @param timeout seconds to wait for the replica to join and sync
 plan bootstrap::add_replica (
   Stdlib::Fqdn $primary,
   Stdlib::Fqdn $replica,
   String $postgres_version = '17',
-  Integer[1] $timeout      = 3600,
 ) {
   if $primary == $replica {
     fail_plan('primary and replica must differ')
@@ -21,6 +19,10 @@ plan bootstrap::add_replica (
   $recovery = run_command("${psql} 'SELECT pg_is_in_recovery()'", $target).first['stdout'].strip
   if $recovery != 'f' {
     fail_plan("${primary} PostgreSQL is in recovery; promote it first")
+  }
+  $streaming = run_command("${psql} 'SELECT count(*) FROM pg_stat_replication'", $target).first['stdout'].strip
+  if $streaming != '0' {
+    fail_plan("${primary} already has a streaming replica")
   }
   run_command("test -f ${ca}/ca_key.pem", $target)
 
@@ -37,21 +39,5 @@ plan bootstrap::add_replica (
   run_plan('bootstrap::set_topology', target => $target, primary => $primary, replica => $replica)
   run_plan('bootstrap::run_agent', target => $target)
 
-  out::message("${primary} ready; provision ${replica} against it (HA_JOIN=${primary} for vagrant)")
-
-  # Losing either server ends any chance to compare them, so HA counts only once in sync.
-  $interval = 30
-  $synced = ctrl::do_until('limit' => $timeout / $interval, 'interval' => $interval) || {
-    $failed = run_plan('bootstrap::ha_synced', primary => $primary, replica => $replica,
-    postgres_version => $postgres_version)
-    # The replica mirrors the CA on its agent runs; one is needed after its own admin certs get signed.
-    if $failed == ['CA and code mirrored'] {
-      run_plan('bootstrap::run_agent', target => get_target($replica), '_catch_errors' => true)
-    }
-    $failed.empty
-  }
-  unless $synced {
-    fail_plan("${replica} did not sync within ${timeout}s")
-  }
-  out::message("${replica} in sync; HA restored")
+  out::message("${primary} ready; provision ${replica} against it (HA_JOIN=${primary} for vagrant), then confirm with bootstrap::ha_synced")
 }
