@@ -2,13 +2,8 @@
 class bootstrap::mco (
   Array[String] $admins = [],
 ) {
-  include bootstrap::ha
-
-  # The CA signs a certname once, so replica admins need their own client certname.
-  $suffix = $bootstrap::ha::role ? {
-    'replica' => ".${trusted['hostname']}",
-    default   => '',
-  }
+  # The CA signs a certname once and servers swap roles, so each server needs its own client certname.
+  $suffix = ".${trusted['hostname']}"
 
   $admins.each | $user | {
     $certname = "${user}${suffix}.mcollective"
@@ -23,10 +18,8 @@ class bootstrap::mco (
     }
   }
 
-  $profile_ensure = $suffix ? { '' => 'absent', default => 'file' }
-
   file { '/etc/profile.d/choria-certname.sh':
-    ensure  => $profile_ensure,
+    ensure  => file,
     owner   => 'root',
     group   => 'root',
     mode    => '0644',

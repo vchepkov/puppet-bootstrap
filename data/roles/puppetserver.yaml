@@ -58,9 +58,10 @@ openvoxdb::node_ttl: '0d'
 openvoxdb::node_purge_ttl: '1d'
 openvoxdb::ssl_protocols: 'TLSv1.3'
 
-bootstrap::ha::primary: primary.localdomain
-bootstrap::ha::replica: replica.localdomain
-bootstrap::ha::replica_ip: 192.168.56.21
+bootstrap::ha::topology:
+  primary: primary.localdomain
+  replica: replica.localdomain
+  replica_ip: 192.168.56.21
 bootstrap::ha::replication_password: 'replicator'
 
 choria::broker::cluster_peer_port: 5222

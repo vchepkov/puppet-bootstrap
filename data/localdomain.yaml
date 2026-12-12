@@ -19,11 +19,12 @@ mcollective::plugin_classes:
 
 mcollective_choria::config:
   use_srv: false
-  puppetserver_host: "primary.localdomain"
+  # ha_topology comes from the servers' ENC.
+  puppetserver_host: "%{ha_topology.primary}"
   puppetserver_port: 8140
-  puppetca_host: "primary.localdomain"
+  puppetca_host: "%{ha_topology.primary}"
   puppetca_port: 8140
-  puppetdb_host: "primary.localdomain"
+  puppetdb_host: "%{ha_topology.primary}"
   puppetdb_port: 8081
   middleware_hosts: "primary.localdomain:4222,replica.localdomain:4222"
 # 2.27.0 modifies the frozen SSLContext::DEFAULT_PARAMS under Ruby 4.0.
@@ -32,7 +33,7 @@ mcollective_choria::gem_dependencies:
 
 mcollective::site_policies:
   - action: "allow"
-    callers: "choria=vagrant.mcollective choria=vagrant.replica.mcollective"
+    callers: "choria=vagrant.primary.mcollective choria=vagrant.replica.mcollective"
     actions: "*"
     facts: "*"
     classes: "*"

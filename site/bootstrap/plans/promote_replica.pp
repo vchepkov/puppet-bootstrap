@@ -1,4 +1,4 @@
-# Promote the HA replica to primary
+# Promote the HA replica to a standalone primary
 #
 # @param replica replica certname
 # @param primary old primary certname
@@ -27,15 +27,14 @@ plan bootstrap::promote_replica (
     run_command("runuser -u postgres -- ${bindir}/pg_ctl promote -w -D ${datadir}", $target)
   }
 
-  # Read by the replica's ENC; makes every catalog it compiles use the promoted topology.
-  $enc_file = '/etc/puppetlabs/enc/local.d/ha_promoted.yaml'
-  write_file("defaults:\n  parameters:\n    ha_promoted: true\n", $enc_file, $target)
-  # file_transfer creates it 0600 root; puppetserver runs the ENC as puppet.
-  run_command("chmod 0644 ${enc_file}", $target)
+  run_plan('bootstrap::set_topology', target => $target, primary => $replica)
 
   run_command("/opt/puppetlabs/bin/puppet config set server_list ${replica} --section main", $target)
-  # Exit code 2 means changes were applied.
-  run_command('/opt/puppetlabs/bin/puppet agent -t; rc=$?; [ $rc -eq 0 ] || [ $rc -eq 2 ]', $target)
+  run_plan('bootstrap::run_agent', target => $target)
 
-  out::message("${replica} promoted; rebuild ${primary} before rejoining it")
+  $now = Timestamp().strftime('%Y-%m-%dT%H:%M:%S.%LZ', 'UTC')
+  $cmd = stdlib::to_json({ 'certname' => $primary, 'producer_timestamp' => $now })
+  run_command("curl -sSf -X POST -H 'Content-Type: application/json' -d '${cmd}' 'http://localhost:8080/pdb/cmd/v1?command=deactivate_node&version=3&certname=${primary}'", $target)
+
+  out::message("${replica} promoted; add a replica with bootstrap::add_replica")
 }

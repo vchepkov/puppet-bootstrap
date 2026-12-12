@@ -16,6 +16,22 @@ Vagrant.configure(2) do |config|
 
   vagrant_branch = ENV['PUPPET_ENV'] || 'production'
 
+  # Rebuilt server joining the given server as replica (see bootstrap::add_replica)
+  ha_join = ENV['HA_JOIN']
+
+  join = lambda do |server|
+    <<-SHELL
+      /opt/puppetlabs/bin/puppet config set server #{server} --section main
+      /opt/puppetlabs/bin/puppet config set environment #{vagrant_branch} --section agent
+      for i in 1 2 3; do
+        /opt/puppetlabs/bin/puppet agent -t --waitforcert 30
+        rc=$?
+        [ $rc -eq 0 ] && break
+      done
+      /opt/puppetlabs/bin/puppet resource service puppet ensure=running enable=true
+    SHELL
+  end
+
   config.vm.box = "almalinux/9"
   # Preview catalog replacing HCP Vagrant; URL may change (AlmaLinux/cloud-images#376).
   config.vm.box_url = "https://almalinux-cloud.s3.us-east-1.amazonaws.com/vagrant/almalinux/9"
@@ -57,7 +73,7 @@ Vagrant.configure(2) do |config|
       vb.cpus   = "2"
     end
 
-    primary.vm.provision "shell", run: "once", env: {"PUPPET_ENV" => vagrant_branch}, inline: <<-SHELL
+    primary.vm.provision "shell", run: "once", env: {"PUPPET_ENV" => vagrant_branch}, inline: ha_join ? join.call(ha_join) : <<-SHELL
       rm -rf /tmp/modules
 
       /opt/puppetlabs/bin/puppet module install \
@@ -78,7 +94,7 @@ Vagrant.configure(2) do |config|
     SHELL
   end
 
-  # Replica; requires the primary to be up
+  # Replica; requires the primary (or HA_JOIN server) to be up
   config.vm.define "replica", autostart: false do |replica|
     replica.vm.hostname = "replica.localdomain"
     replica.vm.network "private_network", ip: "192.168.56.21"
@@ -90,15 +106,6 @@ Vagrant.configure(2) do |config|
       vb.cpus   = "2"
     end
 
-    replica.vm.provision "shell", run: "once", inline: <<-SHELL
-      /opt/puppetlabs/bin/puppet config set server primary.localdomain --section main
-      /opt/puppetlabs/bin/puppet config set environment #{vagrant_branch} --section agent
-      for i in 1 2 3; do
-        /opt/puppetlabs/bin/puppet agent -t --waitforcert 30
-        rc=$?
-        [ $rc -eq 0 ] && break
-      done
-      /opt/puppetlabs/bin/puppet resource service puppet ensure=running enable=true
-    SHELL
+    replica.vm.provision "shell", run: "once", inline: join.call(ha_join || 'primary.localdomain')
   end
 end
