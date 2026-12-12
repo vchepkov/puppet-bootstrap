@@ -38,6 +38,8 @@ puppet::server_compile_mode: jit
 puppet::server_environment_class_cache_enabled: true
 puppet::server_jvm_min_heap_size: '512m'
 puppet::server_jvm_max_heap_size: '512m'
+# theforeman/puppet defaults to jre-17 on EL; openvox-server 9 pulls in Java 25.
+puppet::server_jvm_java_bin: '/usr/bin/java'
 puppet::server_max_requests_per_instance: 100000
 puppet::server_puppetserver_trusted_agents:
   - "%{trusted.certname}"
